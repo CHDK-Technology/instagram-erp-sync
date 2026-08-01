@@ -42,6 +42,24 @@ CAPACITY_FIELD = "custom_module_capacity"
 PURPOSE_FIELD = "custom_purpose"
 FARM_FIELD = "custom_farm_size"
 
+# Maps a Meta leadgen form_id -> its form name, so webhook.py (real-time)
+# can derive a product the same way poll_leads.py does for historical leads.
+# Regenerate this by re-running list_forms.py if new forms are added later.
+FORM_ID_TO_NAME = {
+    "1523787445734021": "Power Cold Storage Lead Genration form",
+    "3133053313547336": "Solar Cold Storage Lead Genration form 29/07/2026",
+    "1780536489984559": "Vegetable Cooler 27/07/2026, 14:20",
+    "1463371612143755": "Ecosaras Food Dehydrator04/07/2026, 16:20",
+    "3090252454496539": "Solar Food Dehydrator with SMS verfi. 23.05.2026",
+    "1364792268368151": "Solar Dryer form  whatsapp landing 08/10/2024",
+    "918452163248719": "Solar Tree Lead Genration form 09/09/2024, 17:06-copy",
+    "1613504659600107": "South Africa Cold Storage Lead Genration form",
+    "453998970462719": "Cold Storage Lead Genration form 09/09/2024, 17:06-copy",
+    "914212693887420": "Solar Dryer form 08/10/2024, 12:01-copy",
+    "883321253426685": "Solar Dryer form 08/10/2024, 12:01",
+    "1203600367566250": "Cold Storage Lead Genration form 09/09/2024, 17:06",
+}
+
 NAME_KEYS = ("full_name", "name", "full name", "first_name")
 PHONE_KEYS = ("phone_number", "phone", "mobile_number", "mobile", "contact_number")
 EMAIL_KEYS = ("email", "email_address")
@@ -76,6 +94,22 @@ def humanize(key):
 def humanize_value(value):
     """'vegetable_cooler' -> 'Vegetable Cooler'; '5-20_kg_(solar_dryer)' -> '5-20 Kg (Solar Dryer)'."""
     return re.sub(r"\s+", " ", str(value).replace("_", " ")).strip().title()
+
+
+def product_from_form(form_name):
+    """Turn a Meta form name into a short, clean product label."""
+    f = (form_name or "").lower()
+    if "ecofoam" in f or "puf" in f or "panel" in f:
+        return "PUF Panel"
+    if "cold storage" in f:
+        return "Cold Storage"
+    if "dehydrator" in f:
+        return "Solar Food Dehydrator"
+    if "solar tree" in f:
+        return "Solar Tree"
+    if "dryer" in f:
+        return "Solar Dryer"
+    return form_name or None
 
 
 def parse_field_data(field_data):
