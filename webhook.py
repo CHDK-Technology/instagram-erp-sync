@@ -3,8 +3,9 @@ webhook.py
 Real-time Meta Lead-Ads receiver. Deployed on Render: gunicorn webhook:app
 
 Meta calls this the instant a lead form is submitted (leadgen webhook).
-It fetches the full lead from the Graph API, then hands it to lead_mapper
-to dedup + create the ERPNext Lead.
+It fetches the full lead from the Graph API, derives the product via
+lead_mapper.FORM_ID_TO_NAME + lead_mapper.product_from_form, then hands it
+to lead_mapper to dedup + create the ERPNext Lead.
 
 IMPORTANT (Render env vars — set these in the Render dashboard, NOT GitHub):
   ERP_URL, API_KEY, API_SECRET, ACCESS_TOKEN, VERIFY_TOKEN, APP_SECRET
@@ -85,10 +86,10 @@ def webhook():
                     continue
                 print("LEADGEN EVENT — ID:", leadgen_id)
 
-                # Fetch the full lead from Meta
+                # Fetch the full lead from Meta (explicitly request form_id + field_data)
                 lead_resp = requests.get(
                     f"https://graph.facebook.com/{GRAPH_VERSION}/{leadgen_id}",
-                    params={"access_token": ACCESS_TOKEN},
+                    params={"access_token": ACCESS_TOKEN, "fields": "field_data,form_id"},
                     timeout=30,
                 )
                 lead_data = lead_resp.json()
@@ -99,8 +100,13 @@ def webhook():
                     print("META API ERROR:", lead_data["error"])
                     continue
 
+                # Derive product from the form this lead came from
+                form_id = lead_data.get("form_id")
+                form_name = lead_mapper.FORM_ID_TO_NAME.get(form_id)
+                product = lead_mapper.product_from_form(form_name)
+
                 created, msg = lead_mapper.create_lead(
-                    lead_data.get("field_data", []), leadgen_id
+                    lead_data.get("field_data", []), leadgen_id, product
                 )
                 print(("OK: " if created else "SKIP/FAIL: ") + msg)
 

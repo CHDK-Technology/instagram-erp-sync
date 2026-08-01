@@ -6,8 +6,9 @@ Uses the user ACCESS_TOKEN to call /me/accounts (gets each Page + its own Page
 token), then reads each Page's forms and leads with that Page token. One user
 token therefore covers every Page.
 
-Each lead is tagged with the product it came from (derived from the form name)
-and upserted into ERPNext via lead_mapper (creates new, updates older ones).
+Each lead is tagged with the product it came from (derived from the form name,
+via lead_mapper.product_from_form) and upserted into ERPNext via lead_mapper
+(creates new, updates older ones).
 
 Only leads created on/after LEADS_SINCE are imported (default 2026-01-01).
 """
@@ -21,22 +22,6 @@ ACCESS_TOKEN = os.getenv("ACCESS_TOKEN")
 GRAPH = "v25.0"
 LEADS_SINCE = os.getenv("LEADS_SINCE", "2026-01-01")
 MAX_PER_FORM = 5000
-
-
-def product_from_form(form_name):
-    """Turn a Meta form name into a short, clean product label."""
-    f = (form_name or "").lower()
-    if "ecofoam" in f or "puf" in f or "panel" in f:
-        return "PUF Panel"
-    if "cold storage" in f:
-        return "Cold Storage"
-    if "dehydrator" in f:
-        return "Solar Food Dehydrator"
-    if "solar tree" in f:
-        return "Solar Tree"
-    if "dryer" in f:
-        return "Solar Dryer"
-    return form_name or None
 
 
 def get_pages():
@@ -104,7 +89,7 @@ def main():
         if not ptoken:
             continue
         for f in get_forms(p["id"], ptoken):
-            product = product_from_form(f.get("name"))
+            product = lead_mapper.product_from_form(f.get("name"))
             n = 0
             for ld in iter_leads(f["id"], ptoken):
                 n += 1
