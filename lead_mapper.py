@@ -97,8 +97,17 @@ def humanize_value(value):
 
 
 def product_from_form(form_name):
-    """Turn a Meta form name into a short, clean product label."""
+    """Turn a Meta form name into a short, clean product label.
+    Must exactly match one of custom_product_name's ERPNext Select options,
+    or ERPNext will reject the whole lead write.
+    """
     f = (form_name or "").lower()
+    if "power cold storage" in f:
+        return "Power Cold Storage"
+    if "solar cold storage" in f:
+        return "Solar Cold Storage"
+    if "vegetable cooler" in f:
+        return "Vegetable Cooler"
     if "ecofoam" in f or "puf" in f or "panel" in f:
         return "PUF Panel"
     if "cold storage" in f:
@@ -109,7 +118,8 @@ def product_from_form(form_name):
         return "Solar Tree"
     if "dryer" in f:
         return "Solar Dryer"
-    return form_name or None
+    print(f"WARNING: unmapped form name '{form_name}' -> Other / Uncategorized")
+    return "Other / Uncategorized"
 
 
 def parse_field_data(field_data):
