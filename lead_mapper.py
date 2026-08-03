@@ -30,7 +30,7 @@ API_KEY = os.getenv("API_KEY")
 API_SECRET = os.getenv("API_SECRET")
 
 COMPANY = "Eco Saras Group"
-SOURCE = "Instagram Campaign"
+SOURCE = "Instagram"
 STATUS = "Lead"
 CUSTOM_LEAD_TYPE = "B2C"
 
